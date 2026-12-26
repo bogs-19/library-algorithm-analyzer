@@ -39,4 +39,89 @@ class DataGeneratorTest {
         System.out.println("Contoh 10 data pertama: "
                 + Arrays.toString(Arrays.copyOf(data, 10)));
     }
+    @Test
+    void testDataBySize() {
+
+        DataGenerator generator = new DataGenerator();
+        int[] data = generator.generatePublicationYears();
+
+        int[] sizes = {100, 1000, 5000, 10000};
+
+        for (int size : sizes) {
+
+            int[] result = generator.getDataBySize(data, size);
+
+            assertEquals(size, result.length);
+            assertArrayEquals(Arrays.copyOf(data, size), result);
+            assertNotSame(data, result);
+        }
+    }
+
+    @Test
+    void testRandomData() {
+
+        DataGenerator generator = new DataGenerator();
+        int[] data = generator.generatePublicationYears();
+
+        int[] result = generator.getRandomData(data);
+
+        assertArrayEquals(data, result);
+        assertNotSame(data, result);
+    }
+
+    @Test
+    void testAscendingData() {
+
+        DataGenerator generator = new DataGenerator();
+
+        int[] data = {2020, 1995, 2010, 1990, 2020};
+        int[] expected = {1990, 1995, 2010, 2020, 2020};
+
+        int[] result = generator.getAscendingData(data);
+
+        assertArrayEquals(expected, result);
+    }
+
+    @Test
+    void testDescendingData() {
+
+        DataGenerator generator = new DataGenerator();
+
+        int[] data = {2020, 1995, 2010, 1990, 2020};
+        int[] expected = {2020, 2020, 2010, 1995, 1990};
+
+        int[] result = generator.getDescendingData(data);
+
+        assertArrayEquals(expected, result);
+    }
+
+    @Test
+    void testOriginalDataUnchanged() {
+
+        DataGenerator generator = new DataGenerator();
+
+        int[] data = generator.generatePublicationYears();
+        int[] original = data.clone();
+
+        generator.getAscendingData(data);
+        generator.getDescendingData(data);
+
+        assertArrayEquals(original, data);
+    }
+
+    @Test
+    void testInvalidDataSize() {
+
+        DataGenerator generator = new DataGenerator();
+        int[] data = generator.generatePublicationYears();
+
+        assertThrows(IllegalArgumentException.class,
+                () -> generator.getDataBySize(data, 500));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> generator.getDataBySize(data, -1));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> generator.getDataBySize(new int[50], 100));
+    }
 }
