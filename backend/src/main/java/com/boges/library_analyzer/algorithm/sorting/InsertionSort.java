@@ -4,8 +4,9 @@ package com.boges.library_analyzer.algorithm.sorting;
 public class InsertionSort {
 
     public static void sort(int[] data) {
-
-        for (int i = 1; i < data.length; i++) {
+        int n = data.length;
+        
+        for (int i = 1; i < n; i++) {
 
             int key = data[i];
             int j = i - 1;
