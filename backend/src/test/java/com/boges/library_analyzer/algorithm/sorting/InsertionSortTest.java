@@ -1,18 +1,17 @@
-package com.boges.library_analyzer.algorithm;
+package com.boges.library_analyzer.algorithm.sorting;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 
 import org.junit.jupiter.api.Test;
 
-import com.boges.library_analyzer.algorithm.sorting.ShellSort;
 
-public class ShellSortTest {
+public class InsertionSortTest {
      @Test
     void testRandomData() {
         int[] data = {2020, 1990, 2010, 2005, 2026};
         int[] expected = {1990, 2005, 2010, 2020, 2026};
 
-        ShellSort.sort(data);
+        InsertionSort.sort(data);
 
         assertArrayEquals(expected, data);
     }
@@ -22,7 +21,7 @@ public class ShellSortTest {
         int[] data = {1990, 2000, 2010, 2026};
         int[] expected = {1990, 2000, 2010, 2026};
 
-        ShellSort.sort(data);
+        InsertionSort.sort(data);
 
         assertArrayEquals(expected, data);
     }
@@ -32,7 +31,7 @@ public class ShellSortTest {
         int[] data = {2026, 2010, 2000, 1990};
         int[] expected = {1990, 2000, 2010, 2026};
 
-        ShellSort.sort(data);
+        InsertionSort.sort(data);
 
         assertArrayEquals(expected, data);
     }
@@ -42,7 +41,7 @@ public class ShellSortTest {
         int[] data = {2000, 1990, 2000, 2026};
         int[] expected = {1990, 2000, 2000, 2026};
 
-        ShellSort.sort(data);
+        InsertionSort.sort(data);
 
         assertArrayEquals(expected, data);
     }
@@ -51,7 +50,7 @@ public class ShellSortTest {
     void testEmptyArray() {
         int[] data = {};
 
-        ShellSort.sort(data);
+        InsertionSort.sort(data);
 
         assertArrayEquals(new int[]{}, data);
     }
@@ -60,7 +59,7 @@ public class ShellSortTest {
     void testSingleElement() {
         int[] data = {2020};
 
-        ShellSort.sort(data);
+        InsertionSort.sort(data);
 
         assertArrayEquals(new int[]{2020}, data);
     }
