@@ -14,7 +14,9 @@ let ready
 
 async function unpack() {
   const cwd = await mkdtemp(join(tmpdir(), 'algolib-'))
-  const parts = (await readdir(runtime)).filter(name => name.startsWith('jre.part-')).sort()
+  const parts = (await readdir(runtime))
+    .filter((name) => name.startsWith('jre.part-'))
+    .sort()
   async function* chunks() {
     for (const part of parts) yield* createReadStream(join(runtime, part))
   }
@@ -32,19 +34,41 @@ export default async function handler(req, res) {
     res.writeHead(405).end('{"error":"Gunakan POST"}')
     return
   }
-  const limits = new URL(req.url, 'http://localhost').searchParams.getAll('limit')
-  if (limits.length !== 1 || !['1000', '5000', '10000'].includes(limits[0])) {
+  const params = new URL(req.url, 'http://localhost').searchParams
+  const limits = params.getAll('limit')
+  const targets = params.getAll('target')
+  if (
+    limits.length !== 1 ||
+    !['100', '1000', '5000', '10000'].includes(limits[0])
+  ) {
     res.writeHead(400).end('{"error":"Ukuran data tidak valid"}')
     return
   }
+  if (
+    targets.length > 1 ||
+    (targets.length && !/^[0-9]{1,4}$/.test(targets[0]))
+  ) {
+    res.writeHead(400).end('{"error":"Tahun tidak valid"}')
+    return
+  }
   try {
-    ready ??= unpack().catch(error => {
+    ready ??= unpack().catch((error) => {
       ready = undefined
       throw error
     })
-    const { stdout } = await execute(await ready, [
-      '-Xmx48m', '-XX:ActiveProcessorCount=1', '-cp', runtime, 'DashboardApi', limits[0],
-    ], { timeout: 20000, env: { LANG: 'C.UTF-8' } })
+    const { stdout } = await execute(
+      await ready,
+      [
+        '-Xmx48m',
+        '-XX:ActiveProcessorCount=1',
+        '-cp',
+        runtime,
+        'DashboardApi',
+        limits[0],
+        ...targets,
+      ],
+      { timeout: 20000, env: { LANG: 'C.UTF-8' } },
+    )
     res.end(stdout)
   } catch (error) {
     console.error('Java analysis failed', error.code)

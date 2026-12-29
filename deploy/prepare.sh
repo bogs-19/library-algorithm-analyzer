@@ -13,5 +13,5 @@ if [ ! -f runtime/jre.tar.gz ]; then
 fi
 echo '18f44fab9065217f3ba61d0eef8a7b5f3c3713aa7293001b0d4ac10ede3850f0  runtime/jre.tar.gz' | sha256sum -c -
 split -b 4M -d runtime/jre.tar.gz runtime/jre.part-
-javac --release 21 -d runtime -sourcepath ../backend/src/main/java ../dashboard-api/DashboardApi.java
+javac --release 21 -d runtime -sourcepath ../backend/src/main/java:../dashboard-api ../dashboard-api/DashboardApi.java
 npm --prefix ../frontend run build -- --outDir ../deploy/public --emptyOutDir

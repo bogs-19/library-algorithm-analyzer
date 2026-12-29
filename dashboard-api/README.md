@@ -3,10 +3,10 @@
 Gunakan JDK 21, Node.js 24, dan shell POSIX (Linux, macOS, atau WSL).
 Dari direktori utama proyek, jalankan dua terminal.
 
-1. Jalankan `cd frontend && npm run api` untuk memulai API di 127.0.0.1 port 8081.
+1. Jalankan `cd frontend && npm run api` untuk memulai API di 127.0.0.1 port 8091.
 2. Jalankan `cd frontend && npm ci && npm run dev` untuk memulai dashboard.
 
-Vite meneruskan /api ke port 8081. Untuk hosting hasil build, atur reverse proxy
+Vite meneruskan /api ke port 8091. Untuk hosting hasil build, atur reverse proxy
 yang sama. Server ini ditujukan untuk pengembangan lokal. Spring Boot di port
 8080 tidak perlu dijalankan.
 
@@ -16,15 +16,39 @@ Generator menggunakan Java Random dengan seed 42 untuk tahun 1990–2026.
 
 ## Pengujian
 
-Dengan API aktif, jalankan `node --test dashboard-api/test.mjs` dari akar proyek.
+Dari akar proyek, jalankan `node --test dashboard-api/test.mjs` ketika API aktif.
+Setelah kompilasi API, uji kesesuaian penghitung dengan implementasi asli menggunakan
+`javac -cp dashboard-api/out -d dashboard-api/out dashboard-api/ComparisonCounterTest.java`
+lalu `java -cp dashboard-api/out ComparisonCounterTest`.
 
-`POST /api/analyses?limit=10000` menerima batas 1000, 5000, atau 10000.
-Respons JSON berisi counts (jumlah buku per tahun mulai 1990) dan rows
-(ukuran data dan empat waktu rata-rata dalam milidetik, berurutan untuk
-Insertion Sort, Shell Sort, Fibonacci Search, dan Interpolation Search).
-Setiap pengurutan diulang tiga kali dan pencarian 50.000 kali per ukuran.
-Pengukuran bersifat ilustratif dan dipengaruhi pemanasan JVM serta beban mesin.
-Riwayat disimpan di browser pengguna.
+| Permintaan POST | Perintah tanpa server | Hasil |
+| --- | --- | --- |
+| `/api/analyses?limit=10000` | `sh dashboard-api/run.sh 10000` | Seluruh 56 skenario |
+| `/api/analyses?limit=100&target=2004` | `sh dashboard-api/run.sh 100 2004` | Indeks dan pengukuran kedua pencarian |
+
+Batas 100, 1000, 5000 atau 10000 mencakup seluruh ukuran sampai batas tersebut.
+Pencarian manual menggunakan satu ukuran dan menerima tahun 0–9999.
+Indeks dimulai dari nol. Nilai -1 berarti tidak ditemukan, sedangkan duplikasi
+memungkinkan dua indeks valid untuk tahun yang sama.
+
+Setiap ukuran memakai awalan yang sama dari array Java. Pengurutan menguji
+data acak, menaik dan menurun. Target pencarian pada data terurut berasal dari
+indeks 0, n/2, n−1 dan tahun 2027 untuk kasus tidak ditemukan.
+Setelah satu pemanasan, setiap algoritma diukur lima kali dengan System.nanoTime().
+Penyalinan input, pengecekan hasil dan penghitungan perbandingan dilakukan
+di luar interval ukur. Gunakan mesin yang sama saat membandingkan pengukuran.
+
+ComparisonCounter menjalankan ulang alur algoritma untuk satu eksekusi deterministik.
+Setiap uji nilai terhadap elemen lain saat mengurutkan dihitung, termasuk saat
+hasilnya salah. Pada pencarian, setiap evaluasi terhadap target dihitung terpisah,
+termasuk pemeriksaan batas nilai pada Interpolation Search. Pemeriksaan indeks
+dan aritmetika tidak dihitung. Hasil eksekusi asli diverifikasi terhadap replay.
+
+Respons JSON berisi `datasets` (distribusi dan cuplikan 20 nilai per kondisi),
+`runs` dan `rows` (skenario, target, indeks, rata-rata ns, lima sampel ns dan
+jumlah perbandingan). Dashboard menyimpan hingga 20 eksperimen di browser.
+Pengujian penuh berjalan saat pertama dibuka tanpa riwayat. CSV menyertakan
+seluruh skenario dari pengujian aktif, terlepas dari filter tabel.
 
 ## Publikasi Vercel
 

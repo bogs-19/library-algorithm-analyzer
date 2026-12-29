@@ -1,4 +1,4 @@
-import { useState, useRef, lazy, Suspense } from 'react'
+import { useState, useRef, useEffect, lazy, Suspense } from 'react'
 import {
   LayoutDashboard,
   Database,
@@ -13,15 +13,23 @@ import {
   Play,
   BookOpen,
   Layers,
-  Timer,
-  Zap,
-  Download,
+  ListChecks,
+  Repeat2,
   X,
   ChevronRight,
   LibraryBig,
 } from 'lucide-react'
 const Graph = lazy(() => import('./Graph'))
-import { names, sample, benchmark, years, fmt, groups } from './analysis'
+import {
+  benchmark,
+  fmt,
+  groups,
+  historyKey,
+  readHistory,
+  sizes,
+  scenarios,
+} from './analysis'
+import { Results, Demo, Preview } from './Results'
 import './App.css'
 
 const menu = [
@@ -37,19 +45,8 @@ const lines = [
   'M0 12 Q9 10 16 19 T32 18 T48 20 T64 23 T80 24 T96 28',
   'M0 29 Q9 31 17 18 T34 16 T51 17 T68 12 T84 10 L96 3',
 ]
-function Metric({ icon: Icon, title, value, unit, i, series }) {
-  const max = series && Math.max(...series)
-  const line = max
-    ? series
-        .map(
-          (v, index) =>
-            (index ? 'L' : 'M') +
-            (96 * index) / (series.length - 1) +
-            ' ' +
-            (34 - (30 * v) / max),
-        )
-        .join(' ')
-    : lines[i]
+function Metric({ icon: Icon, title, value, unit, i }) {
+  const line = lines[i]
   return (
     <article>
       <div className="row">
@@ -76,11 +73,13 @@ function Metric({ icon: Icon, title, value, unit, i, series }) {
 }
 
 export default function App() {
-  const [history, setHistory] = useState(() =>
-    JSON.parse(localStorage.getItem('algolib') || '[]'),
-  )
-  const [result, setResult] = useState(history[0] || sample)
+  const [history, setHistory] = useState(readHistory)
+  const [result, setResult] = useState(history[0])
   const [group, setGroup] = useState(0)
+  const [conditions, setConditions] = useState(['Random', 'Tengah'])
+  const condition = conditions[group]
+  const data = result?.datasets.at(-1)
+  const size = data?.size ?? 10000
   const [date] = useState(() => new Date())
   const [dark, setDark] = useState(false)
   const [toggle, setToggle] = useState(false)
@@ -88,7 +87,33 @@ export default function App() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const dialog = useRef()
-  const { size, times } = result.rows.at(-1)
+  const started = useRef(false)
+  const [loading, setLoading] = useState(!result)
+  useEffect(() => {
+    if (started.current || history.length) return
+    started.current = true
+    benchmark(10000)
+      .then((first) => {
+        setResult(first)
+        setHistory([first])
+      })
+      .catch(() =>
+        setError(
+          'Pengujian awal gagal. Pilih Jalankan Analisis untuk mencoba lagi.',
+        ),
+      )
+      .finally(() => setLoading(false))
+  }, [history.length])
+
+  useEffect(() => {
+    if (!history.length) return
+    try {
+      localStorage.setItem(historyKey, JSON.stringify(history))
+    } catch {
+      // Keep the in-memory history when storage is unavailable.
+    }
+  }, [history])
+
   function open(title) {
     setError('')
     setPage(title)
@@ -100,7 +125,10 @@ export default function App() {
     else {
       if (i >= 3) setGroup(i - 3)
       window.scrollTo({
-        top: i >= 3 ? document.querySelector('section').offsetTop - 20 : 0,
+        top:
+          i >= 3 && result
+            ? document.querySelector('section').offsetTop - 20
+            : 0,
         behavior: 'smooth',
       })
     }
@@ -115,37 +143,13 @@ export default function App() {
       const list = [next, ...history].slice(0, 20)
       setResult(next)
       setHistory(list)
-      try {
-        localStorage.setItem('algolib', JSON.stringify(list))
-      } catch {
-        // Keep the in-memory history if browser storage is unavailable.
-      }
       dialog.current.close()
     } catch {
-      setError(
-        'Analisis gagal. Coba lagi dalam beberapa saat.',
-      )
+      setError('Analisis gagal. Coba lagi dalam beberapa saat.')
     } finally {
       setBusy(false)
     }
   }
-  const table = names.map((name, i) => [
-    name,
-    groups[Math.floor(i / 2)],
-    size,
-    i < 2
-      ? fmt(+times[i].toFixed(3)) + ' ms'
-      : fmt(+(times[i] * 1000).toFixed(3)) + ' µs',
-    ['O(n²)', 'O(n²)', 'O(log n)', 'O(n)'][i],
-  ])
-  const headings = [
-    'Algoritma',
-    'Kategori',
-    'Jumlah Data',
-    'Waktu Eksekusi',
-    'Kasus Terburuk',
-  ]
-  const csv = [headings, ...table].map((row) => row.join(';')).join('\n')
   return (
     <div className={(dark ? 'dark ' : '') + (toggle ? 'toggle' : '')}>
       <div className="overlay" onClick={() => setToggle(false)} />
@@ -212,109 +216,77 @@ export default function App() {
             </div>
             <button
               className="primary"
+              disabled={loading}
               onClick={() => open('Jalankan Analisis')}
             >
               <Play size={17} fill="currentColor" />
               Jalankan Analisis
             </button>
           </div>
-          <div className="metrics">
-            <Metric
-              icon={BookOpen}
-              title="Total Data"
-              value={fmt(size)}
-              unit="buku"
-              i={0}
-            />
-            <Metric
-              icon={Layers}
-              title="Algoritma"
-              value="4"
-              unit="metode"
-              i={1}
-            />
-            <Metric
-              icon={Timer}
-              title="Rata-rata Waktu"
-              value={fmt(
-                Number((times.reduce((a, b) => a + b) / 4).toFixed(2)),
-              )}
-              unit="ms"
-              i={2}
-              series={
-                result !== sample &&
-                result.rows.map((r) => r.times.reduce((a, b) => a + b) / 4)
-              }
-            />
-            <Metric
-              icon={Zap}
-              title="Waktu Tercepat"
-              value={fmt(Number((Math.min(...times) * 1000).toFixed(2)))}
-              unit="µs"
-              i={3}
-              series={
-                result !== sample &&
-                result.rows.map((r) => Math.min(...r.times))
-              }
-            />
-          </div>
-          <Suspense
-            fallback={<section className="plot">Memuat grafik…</section>}
-          >
-            <Graph
-              dark={dark}
-              rows={result.rows}
-              group={group}
-              setGroup={setGroup}
-            />
-          </Suspense>
-          <section className="results">
-            <div className="spread wrap">
-              <h2>
-                Hasil Analisis <small>{result.label}</small>
-              </h2>
-              <a
-                download="analisis.csv"
-                href={'data:text/csv;charset=utf-8,' + encodeURIComponent(csv)}
+          {!result && (
+            <section role="status">
+              {loading
+                ? 'Mengukur 56 skenario di server Java…'
+                : error || 'Pilih Jalankan Analisis untuk memulai.'}
+            </section>
+          )}
+          {result && (
+            <>
+              <div className="metrics">
+                <Metric
+                  icon={BookOpen}
+                  title="Total Data"
+                  value={fmt(size)}
+                  unit="buku"
+                  i={0}
+                />
+                <Metric
+                  icon={Layers}
+                  title="Algoritma"
+                  value="4"
+                  unit="metode"
+                  i={1}
+                />
+                <Metric
+                  icon={ListChecks}
+                  title="Skenario"
+                  value={result.rows.length}
+                  unit="kombinasi"
+                  i={2}
+                />
+                <Metric
+                  icon={Repeat2}
+                  title="Pengulangan"
+                  value={result.runs}
+                  unit="kali per uji"
+                  i={3}
+                />
+              </div>
+              <Suspense
+                fallback={<section className="plot">Memuat grafik…</section>}
               >
-                <Download size={16} />
-                Ekspor CSV
-              </a>
-            </div>
-            <div className="scroll">
-              <table>
-                <thead>
-                  <tr>
-                    {headings.map((h) => (
-                      <th key={h}>{h}</th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {table.map((row, i) => (
-                    <tr key={i}>
-                      {row.map((cell, j) => (
-                        <td key={j}>
-                          {j === 0 ? (
-                            <div className="row">
-                              {i < 2 ? <ArrowDownWideNarrow /> : <Search />}
-                              {cell}
-                            </div>
-                          ) : j === 1 ? (
-                            <em>{cell}</em>
-                          ) : j === 2 ? (
-                            fmt(cell) + ' buku'
-                          ) : (
-                            cell
-                          )}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
+                <Graph
+                  dark={dark}
+                  result={result}
+                  group={group}
+                  setGroup={setGroup}
+                  condition={condition}
+                  setCondition={(value) =>
+                    setConditions(
+                      conditions.map((c, i) => (i === group ? value : c)),
+                    )
+                  }
+                />
+              </Suspense>
+              <Demo
+                key={size}
+                result={result}
+                group={group}
+                condition={condition}
+              />
+              <Results result={result} />
+            </>
+          )}
         </div>
       </main>
       <dialog ref={dialog} onCancel={(event) => busy && event.preventDefault()}>
@@ -331,15 +303,16 @@ export default function App() {
         {page === 'Jalankan Analisis' && (
           <form onSubmit={run}>
             <p>
-              Uji empat algoritma di server Java dengan data simulasi tahun
-              terbit buku dari 1990 hingga 2026.
+              Setiap ukuran mencakup 6 uji pengurutan dan 8 uji pencarian. Pilih
+              10.000 buku untuk menjalankan seluruh 56 kombinasi dengan 5
+              pengulangan.
             </p>
             <label>
               Jumlah data maksimum
               <select disabled={busy} name="limit" defaultValue={size}>
-                {[1000, 5000, 10000].map((n) => (
+                {sizes.map((n, i) => (
                   <option key={n} value={n}>
-                    {fmt(n)} buku
+                    {fmt(n)} buku · {(i + 1) * 14} kombinasi
                   </option>
                 ))}
               </select>
@@ -350,17 +323,22 @@ export default function App() {
             </button>
           </form>
         )}
-        {page === 'Dataset' && (
+        {page === 'Dataset' && !data && (
+          <p>Jalankan analisis untuk melihat dataset.</p>
+        )}
+        {page === 'Dataset' && data && (
           <>
-            <p>Distribusi tahun terbit dari {fmt(size)} buku simulasi.</p>
+            <p>
+              Perpustakaan · {fmt(size)} buku simulasi dari generator Java
+              Random(42). Tahun minimum {data.min}, maksimum {data.max}.
+            </p>
+            <b>20 data pertama</b>
+            <Preview data={data} condition="Random" />
+            <p>Distribusi tahun terbit</p>
             {Array.from({ length: 37 }, (_, i) => 1990 + i).map((year) => (
               <div key={year} className="spread year">
                 {year}
-                <span>
-                  {result.counts?.[year - 1990] ??
-                    years.slice(0, size).filter((y) => y === year).length}{' '}
-                  buku
-                </span>
+                <span>{fmt(data.counts[year - 1990])} buku</span>
               </div>
             ))}
           </>
@@ -368,7 +346,7 @@ export default function App() {
         {page === 'Riwayat' && (
           <>
             <p>Hingga 20 pengujian terakhir disimpan di browser ini.</p>
-            {[...history, sample].map((item, i) => (
+            {history.map((item, i) => (
               <button
                 className="spread year"
                 key={i}
@@ -386,18 +364,27 @@ export default function App() {
         {page === 'Panduan' && (
           <>
             <p>
-              Dashboard awal menggunakan data contoh. Pilih Jalankan Analisis
-              untuk mengukur waktu di server Java.
+              Pilih 10.000 buku untuk menguji 100, 1.000, 5.000 dan 10.000 data
+              dari awalan array yang sama. Dashboard membuka hasil terakhir atau
+              menjalankan eksperimen pertama secara otomatis.
             </p>
             <p>
-              Pengurutan memakai rata-rata tiga kali uji. Pencarian memakai
-              rata-rata 50.000 pencarian tahun pada data terurut. Satu milidetik
-              (ms) sama dengan 1.000 mikrodetik (µs).
+              Pengurutan menguji kondisi {scenarios[0].join(', ')}. Pada
+              Pencarian, kedua algoritma memakai nilai pertama, tengah,
+              terakhir, atau 2027 pada data terurut. Indeks hasil bisa berbeda
+              untuk tahun yang berulang.
             </p>
             <p>
-              Kartu dan tabel merangkum ukuran data terbesar. Pilih kategori
-              grafik untuk membandingkan waktu pada berbagai ukuran data. Hasil
-              dapat berubah sesuai beban server dan ketelitian timer.
+              Ubah kategori dan metrik untuk melihat empat grafik. Waktu
+              rata-rata dihitung dari lima pengukuran Java dalam nanodetik
+              setelah pemanasan. Klik waktu di tabel untuk melihat tiap uji.
+              Beban server dapat memengaruhi hasil.
+            </p>
+            <p>
+              Hitungan perbandingan per eksekusi mencakup setiap perbandingan
+              elemen saat mengurutkan dan setiap pemeriksaan nilai terhadap
+              target saat mencari. Ekspor CSV mencakup semua baris pengujian
+              aktif.
             </p>
           </>
         )}

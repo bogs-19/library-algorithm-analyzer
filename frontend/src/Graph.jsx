@@ -7,17 +7,32 @@ import {
   CartesianGrid,
   Tooltip,
 } from 'recharts'
-import { names, fmt, groups } from './analysis'
-export default function Graph({ rows, group, setGroup, dark }) {
-  const colors = dark ? ["#9bd7ff", "#39a3de"] : ["#0a3c6e", "#1783c1"]
-  const data = rows.map(({ size, times }) => ({
+import { useState } from 'react'
+import { algorithms, fmt, groups, scenarios } from './analysis'
+export default function Graph({
+  result,
+  group,
+  setGroup,
+  dark,
+  condition,
+  setCondition,
+}) {
+  const colors = dark ? ['#9bd7ff', '#39a3de'] : ['#0a3c6e', '#1783c1']
+  const [metric, setMetric] = useState('ns')
+  const series = algorithms[group]
+  const data = result.datasets.map(({ size }) => ({
     size,
     ...Object.fromEntries(
-      names.map((name, i) => [name, times[i] * (group ? 1000 : 1)]),
+      result.rows
+        .filter((row) => row.size === size && row.scenario === condition)
+        .map((row) => [row.algorithm, row[metric]]),
     ),
   }))
-  const series = names.slice(group * 2, group * 2 + 2)
-  const unit = group ? 'µs' : 'ms'
+  const unit = metric === 'ns' ? 'ns' : 'perbandingan'
+  const axis = new Intl.NumberFormat('id-ID', {
+    notation: 'compact',
+    maximumFractionDigits: 1,
+  })
   return (
     <section>
       <div className="spread wrap">
@@ -34,15 +49,44 @@ export default function Graph({ rows, group, setGroup, dark }) {
           ))}
         </div>
       </div>
-      <div className="legend row">
-        {series.map((name, i) => (
-          <span key={name}>
-            <b style={{ background: colors[i] }} />
-            {name}
-          </span>
-        ))}
+      <div className="spread wrap chart-options">
+        <div className="legend row">
+          {series.map((name, i) => (
+            <span key={name}>
+              <b style={{ background: colors[i] }} />
+              {name}
+            </span>
+          ))}
+        </div>
+        <div className="row wrap controls">
+          <select
+            className="compact"
+            aria-label="Metrik grafik"
+            value={metric}
+            onChange={(e) => setMetric(e.target.value)}
+          >
+            <option value="ns">Waktu rata-rata (ns)</option>
+            <option value="comparisons">Jumlah perbandingan</option>
+          </select>
+          <select
+            className="compact"
+            aria-label={group ? 'Posisi target' : 'Kondisi data'}
+            value={condition}
+            onChange={(e) => setCondition(e.target.value)}
+          >
+            {scenarios[group].map((s) => (
+              <option key={s} value={s}>
+                {group ? 'Target · ' : ''}
+                {s}
+              </option>
+            ))}
+          </select>
+        </div>
       </div>
-      <div className="plot">
+      <div
+        className="plot"
+        aria-label={groups[group] + ' · ' + unit + ' · ' + condition}
+      >
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart
             data={data}
@@ -61,7 +105,8 @@ export default function Graph({ rows, group, setGroup, dark }) {
               minTickGap={16}
             />
             <YAxis
-              tickFormatter={(n) => fmt(n) + ' ' + unit}
+              tickFormatter={(n) => axis.format(n)}
+              allowDecimals={metric === 'ns'}
               width={65}
               tickMargin={10}
             />
@@ -78,8 +123,8 @@ export default function Graph({ rows, group, setGroup, dark }) {
             />
             {series.map((name, i) => (
               <Area
-                key={name}
-                type="monotone"
+                key={name + metric + condition}
+                type="linear"
                 dataKey={name}
                 stroke={colors[i]}
                 strokeWidth={3}
@@ -102,7 +147,10 @@ export default function Graph({ rows, group, setGroup, dark }) {
           </AreaChart>
         </ResponsiveContainer>
       </div>
-      <center>Jumlah Data (buku)</center>
+      <center>
+        Jumlah Data (buku) ·{' '}
+        {unit === 'ns' ? 'Waktu dalam ns' : 'Jumlah perbandingan'}
+      </center>
     </section>
   )
 }
