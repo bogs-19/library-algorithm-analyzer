@@ -18,3 +18,7 @@ backend/target/
 # Operating System
 .DS_Store
 Thumbs.db
+/deploy/public/
+/deploy/runtime/
+/deploy/node_modules/
+/deploy/.vercel/

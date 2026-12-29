@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 190 145" fill="none" stroke="#6e9fc6" stroke-width="1.5" stroke-linejoin="round">
+<ellipse cx="94" cy="129" rx="86" ry="8" fill="#d8e7f5" stroke="none"/>
+<path d="M139 117Q139 63 166 26M148 65Q180 57 176 40Q154 41 148 65M153 52Q155 19 139 16Q129 32 153 52M142 86Q169 85 180 62Q157 60 142 86M23 120Q23 97 9 85Q5 110 23 120M24 119Q18 89 35 77Q42 97 24 119" fill="#bed7ed"/>
+<g id="book"><path d="M45 103h112q-5 11 0 22H45a11 11 0 0 1 0-22" fill="#fafcff"/>
+<path d="M66 103H44a11 11 0 0 0 0 22h22a11 11 0 0 1 0-22" fill="#a3c8e7"/>
+<path d="M51 103q-8 10 0 22m45-16h58m-74 5h73m-43 5h44"/></g>
+<use href="#book" transform="translate(181 -24) scale(-1 1)"/>
+<use href="#book" transform="rotate(-10 157 79) translate(-6 -49)"/>
+<path d="M52 34v12m-6-6h12m42-29v15m-7-7h14m-87 38v8m-4-4h8"/>
+</svg>

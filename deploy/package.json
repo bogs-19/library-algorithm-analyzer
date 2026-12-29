@@ -1,0 +1,7 @@
+{
+  "name": "algolib-dashboard",
+  "private": true,
+  "type": "module",
+  "engines": { "node": "24.x" },
+  "dependencies": { "tar": "8.2.3" }
+}

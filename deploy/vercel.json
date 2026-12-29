@@ -1,0 +1,10 @@
+{
+  "framework": null,
+  "outputDirectory": "public",
+  "functions": {
+    "api/analyses.mjs": {
+      "includeFiles": "runtime/**",
+      "maxDuration": 30
+    }
+  }
+}
