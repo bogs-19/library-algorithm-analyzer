@@ -12,8 +12,7 @@ const worstCase = {
 export function Results({ result }) {
   const [filter, setFilter] = useState('Semua')
   const rows = result.rows.filter(
-    (row) =>
-      filter === 'Semua' || filter === groups[row.target === null ? 0 : 1],
+    (row) => filter === 'Semua' || filter === groups[row.target === null ? 0 : 1],
   )
   return (
     <section className="results">
@@ -34,18 +33,14 @@ export function Results({ result }) {
           </select>
           <a
             download={'analisis-' + result.rows.at(-1).size + '.csv'}
-            href={
-              'data:text/csv;charset=utf-8,' +
-              encodeURIComponent(exportCsv(result))
-            }
+            href={'data:text/csv;charset=utf-8,' + encodeURIComponent(exportCsv(result))}
           >
             <Download size={16} /> Ekspor CSV ({result.rows.length})
           </a>
         </div>
       </div>
       <p className="note">
-        {rows.length} baris · Rata-rata {result.runs} uji per skenario · Indeks
-        dimulai dari 0
+        {rows.length} baris · Rata-rata {result.runs} uji per skenario · Indeks dimulai dari 0
       </p>
       <div className="scroll" tabIndex={0}>
         <table aria-label="Hasil eksperimen">
@@ -90,9 +85,7 @@ export function Results({ result }) {
                 </td>
                 <td>{fmt(row.comparisons)}</td>
                 <td>{row.target ?? '—'}</td>
-                <td>
-                  {row.index === -1 ? 'Tidak ditemukan' : (row.index ?? '—')}
-                </td>
+                <td>{row.index === -1 ? 'Tidak ditemukan' : (row.index ?? '—')}</td>
                 <td>{worstCase[row.algorithm]}</td>
               </tr>
             ))}
@@ -119,22 +112,17 @@ export function Preview({ data, condition }) {
 }
 
 function Lookup({ size, target }) {
-  const [rows, setRows] = useState([])
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(false)
+  const [lookup, setLookup] = useState({})
+  const { busy = false, rows = [], error } = lookup
   async function find(event) {
     event.preventDefault()
     const year = Number(event.currentTarget.year.value)
-    setBusy(true)
-    setRows([])
-    setError(false)
+    setLookup({ busy: true })
     try {
-      const result = await benchmark(size, year)
-      setRows(result.rows)
+      const { rows } = await benchmark(size, year)
+      setLookup({ rows })
     } catch {
-      setError(true)
-    } finally {
-      setBusy(false)
+      setLookup({ error: true })
     }
   }
   return (
@@ -148,10 +136,7 @@ function Lookup({ size, target }) {
           required
           aria-label="Tahun terbit"
           defaultValue={target}
-          onChange={() => {
-            setRows([])
-            setError(false)
-          }}
+          onChange={() => setLookup({})}
           disabled={busy}
         />
         <button className="primary" disabled={busy}>
@@ -160,8 +145,8 @@ function Lookup({ size, target }) {
         </button>
       </form>
       <p className="note">
-        Indeks dimulai dari 0. Tahun yang sama bisa muncul di beberapa indeks.
-        Coba 2027 untuk target yang tidak ada.
+        Indeks dimulai dari 0. Tahun yang sama bisa muncul di beberapa indeks. Coba 2027 untuk
+        target yang tidak ada.
       </p>
       {error && <p role="alert">Pencarian gagal. Silakan coba lagi.</p>}
       <div className="preview" aria-live="polite">
@@ -169,12 +154,8 @@ function Lookup({ size, target }) {
           <div key={row.algorithm}>
             <b>{row.algorithm}</b>
             <p>
-              {row.index === -1
-                ? 'Tahun ' + row.target + ' tidak ditemukan'
-                : 'Tahun ' +
-                  row.target +
-                  ' ditemukan di indeks ' +
-                  fmt(row.index)}
+              Tahun {row.target}{' '}
+              {row.index === -1 ? 'tidak ditemukan' : 'ditemukan di indeks ' + fmt(row.index)}
             </p>
             <small>
               {fmt(row.ns)} ns · {fmt(row.comparisons)} perbandingan
@@ -190,9 +171,7 @@ export function Demo({ result, group, condition }) {
   const { datasets, rows } = result
   const [size, setSize] = useState(datasets.at(-1).size)
   const data = datasets.find((d) => d.size === size)
-  const target = rows.find(
-    (row) => row.size === size && row.scenario === condition,
-  ).target
+  const target = rows.find((row) => row.size === size && row.scenario === condition).target
   return (
     <section>
       <div className="spread wrap">
@@ -213,16 +192,14 @@ export function Demo({ result, group, condition }) {
       {group ? (
         <>
           <p className="note">
-            Target grafik untuk {fmt(size)} buku · {condition} ({target}). Ubah
-            tahun untuk mencoba pencarian terpisah pada data terurut.
+            Target grafik untuk {fmt(size)} buku · {condition} ({target}). Ubah tahun untuk mencoba
+            pencarian terpisah pada data terurut.
           </p>
           <Lookup key={size + condition} size={size} target={target} />
         </>
       ) : (
         <>
-          <p className="note">
-            20 nilai pertama · Kedua algoritma menghasilkan urutan yang sama.
-          </p>
+          <p className="note">20 nilai pertama · Kedua algoritma menghasilkan urutan yang sama.</p>
           <Preview data={data} condition={condition} />
         </>
       )}

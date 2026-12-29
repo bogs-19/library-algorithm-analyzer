@@ -99,9 +99,6 @@
     width: 23%;
     bottom: 13px;
   }
-  .legend {
-    margin: 16px 0 10px;
-  }
   .plot {
     font-size: 10px;
     height: 215px;
@@ -157,9 +154,6 @@
 .chart-options {
   margin: 14px 0 18px;
 }
-.chart-options .legend {
-  margin: 0;
-}
 .controls {
   gap: 8px;
 }
@@ -195,21 +189,6 @@
 }
 .note {
   font-size: 12px;
-}
-.results .scroll {
-  max-height: 510px;
-}
-.results th {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-}
-.results td,
-.results th {
-  padding: 14px 12px;
-}
-.results td {
-  font-variant-numeric: tabular-nums;
 }
 summary {
   cursor: pointer;

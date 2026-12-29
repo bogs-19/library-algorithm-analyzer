@@ -19,19 +19,11 @@ import {
   ChevronRight,
   LibraryBig,
 } from 'lucide-react'
-const Graph = lazy(() => import('./Graph'))
-import {
-  benchmark,
-  fmt,
-  groups,
-  historyKey,
-  readHistory,
-  sizes,
-  scenarios,
-} from './analysis'
+import { benchmark, fmt, groups, historyKey, readHistory, sizes, scenarios } from './analysis'
 import { Results, Demo, Preview } from './Results'
 import './App.css'
 
+const Graph = lazy(() => import('./Graph'))
 const menu = [
   ['Dashboard', LayoutDashboard],
   ['Dataset', Database],
@@ -74,7 +66,8 @@ function Metric({ icon: Icon, title, value, unit, i }) {
 
 export default function App() {
   const [history, setHistory] = useState(readHistory)
-  const [result, setResult] = useState(history[0])
+  const [selected, setSelected] = useState(0)
+  const result = history[selected]
   const [group, setGroup] = useState(0)
   const [conditions, setConditions] = useState(['Random', 'Tengah'])
   const condition = conditions[group]
@@ -87,23 +80,16 @@ export default function App() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const dialog = useRef()
-  const started = useRef(false)
+  const needsFirstRun = useRef(!result)
   const [loading, setLoading] = useState(!result)
   useEffect(() => {
-    if (started.current || history.length) return
-    started.current = true
+    if (!needsFirstRun.current) return
+    needsFirstRun.current = false
     benchmark(10000)
-      .then((first) => {
-        setResult(first)
-        setHistory([first])
-      })
-      .catch(() =>
-        setError(
-          'Pengujian awal gagal. Pilih Jalankan Analisis untuk mencoba lagi.',
-        ),
-      )
+      .then((first) => setHistory([first]))
+      .catch(() => setError('Pengujian awal gagal. Pilih Jalankan Analisis untuk mencoba lagi.'))
       .finally(() => setLoading(false))
-  }, [history.length])
+  }, [])
 
   useEffect(() => {
     if (!history.length) return
@@ -121,17 +107,14 @@ export default function App() {
   }
   function navigate(i) {
     if (matchMedia('(max-width: 800px)').matches) setToggle(false)
-    if (i === 1 || i === 2) open(menu[i][0])
-    else {
-      if (i >= 3) setGroup(i - 3)
-      window.scrollTo({
-        top:
-          i >= 3 && result
-            ? document.querySelector('section').offsetTop - 20
-            : 0,
-        behavior: 'smooth',
-      })
-    }
+    if (i === 1 || i === 2) return open(menu[i][0])
+    if (i >= 3) setGroup(i - 3)
+    const top = i >= 3 && result ? document.querySelector('section').offsetTop - 20 : 0
+    window.scrollTo({ top, behavior: 'smooth' })
+  }
+  function selectResult(index) {
+    setSelected(index)
+    dialog.current.close()
   }
   async function run(e) {
     e.preventDefault()
@@ -140,10 +123,8 @@ export default function App() {
     setError('')
     try {
       const next = await benchmark(limit)
-      const list = [next, ...history].slice(0, 20)
-      setResult(next)
-      setHistory(list)
-      dialog.current.close()
+      setHistory([next, ...history].slice(0, 20))
+      selectResult(0)
     } catch {
       setError('Analisis gagal. Coba lagi dalam beberapa saat.')
     } finally {
@@ -163,10 +144,7 @@ export default function App() {
             <div key={label}>
               {i === 0 && <h3>Menu Utama</h3>}
               {i === 3 && <h3>Algoritma</h3>}
-              <button
-                className={i === 0 ? 'active' : ''}
-                onClick={() => navigate(i)}
-              >
+              <button className={i === 0 ? 'active' : ''} onClick={() => navigate(i)}>
                 <Icon />
                 {label}
                 {i >= 3 && <ChevronRight size={15} />}
@@ -194,16 +172,10 @@ export default function App() {
             <span className="date">
               <CalendarDays size={17} />
               {date.toLocaleDateString('id-ID', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
+                dateStyle: 'long',
               })}
             </span>
-            <button
-              className="soft"
-              aria-label="Ganti tema"
-              onClick={() => setDark(!dark)}
-            >
+            <button className="soft" aria-label="Ganti tema" onClick={() => setDark(!dark)}>
               {dark ? <Sun /> : <Moon />}
             </button>
           </div>
@@ -233,57 +205,26 @@ export default function App() {
           {result && (
             <>
               <div className="metrics">
-                <Metric
-                  icon={BookOpen}
-                  title="Total Data"
-                  value={fmt(size)}
-                  unit="buku"
-                  i={0}
-                />
-                <Metric
-                  icon={Layers}
-                  title="Algoritma"
-                  value="4"
-                  unit="metode"
-                  i={1}
-                />
-                <Metric
-                  icon={ListChecks}
-                  title="Skenario"
-                  value={result.rows.length}
-                  unit="kombinasi"
-                  i={2}
-                />
-                <Metric
-                  icon={Repeat2}
-                  title="Pengulangan"
-                  value={result.runs}
-                  unit="kali per uji"
-                  i={3}
-                />
+                {[
+                  [BookOpen, 'Total Data', fmt(size), 'buku'],
+                  [Layers, 'Algoritma', 4, 'metode'],
+                  [ListChecks, 'Skenario', result.rows.length, 'kombinasi'],
+                  [Repeat2, 'Pengulangan', result.runs, 'kali per uji'],
+                ].map(([icon, title, value, unit], i) => (
+                  <Metric key={title} icon={icon} title={title} value={value} unit={unit} i={i} />
+                ))}
               </div>
-              <Suspense
-                fallback={<section className="plot">Memuat grafik…</section>}
-              >
+              <Suspense fallback={<section className="plot">Memuat grafik…</section>}>
                 <Graph
                   dark={dark}
                   result={result}
                   group={group}
                   setGroup={setGroup}
                   condition={condition}
-                  setCondition={(value) =>
-                    setConditions(
-                      conditions.map((c, i) => (i === group ? value : c)),
-                    )
-                  }
+                  setCondition={(value) => setConditions(conditions.with(group, value))}
                 />
               </Suspense>
-              <Demo
-                key={size}
-                result={result}
-                group={group}
-                condition={condition}
-              />
+              <Demo key={size} result={result} group={group} condition={condition} />
               <Results result={result} />
             </>
           )}
@@ -292,20 +233,15 @@ export default function App() {
       <dialog ref={dialog} onCancel={(event) => busy && event.preventDefault()}>
         <div className="spread">
           <h2>{page}</h2>
-          <button
-            disabled={busy}
-            aria-label="Tutup"
-            onClick={() => dialog.current.close()}
-          >
+          <button disabled={busy} aria-label="Tutup" onClick={() => dialog.current.close()}>
             <X />
           </button>
         </div>
         {page === 'Jalankan Analisis' && (
           <form onSubmit={run}>
             <p>
-              Setiap ukuran mencakup 6 uji pengurutan dan 8 uji pencarian. Pilih
-              10.000 buku untuk menjalankan seluruh 56 kombinasi dengan 5
-              pengulangan.
+              Setiap ukuran mencakup 6 uji pengurutan dan 8 uji pencarian. Pilih 10.000 buku untuk
+              menjalankan seluruh 56 kombinasi dengan 5 pengulangan.
             </p>
             <label>
               Jumlah data maksimum
@@ -323,22 +259,20 @@ export default function App() {
             </button>
           </form>
         )}
-        {page === 'Dataset' && !data && (
-          <p>Jalankan analisis untuk melihat dataset.</p>
-        )}
+        {page === 'Dataset' && !data && <p>Jalankan analisis untuk melihat dataset.</p>}
         {page === 'Dataset' && data && (
           <>
             <p>
-              Perpustakaan · {fmt(size)} buku simulasi dari generator Java
-              Random(42). Tahun minimum {data.min}, maksimum {data.max}.
+              Perpustakaan · {fmt(size)} buku simulasi dari generator Java Random(42). Tahun minimum{' '}
+              {data.min}, maksimum {data.max}.
             </p>
             <b>20 data pertama</b>
             <Preview data={data} condition="Random" />
             <p>Distribusi tahun terbit</p>
-            {Array.from({ length: 37 }, (_, i) => 1990 + i).map((year) => (
-              <div key={year} className="spread year">
-                {year}
-                <span>{fmt(data.counts[year - 1990])} buku</span>
+            {data.counts.map((count, i) => (
+              <div key={i} className="spread year">
+                {1990 + i}
+                <span>{fmt(count)} buku</span>
               </div>
             ))}
           </>
@@ -347,14 +281,7 @@ export default function App() {
           <>
             <p>Hingga 20 pengujian terakhir disimpan di browser ini.</p>
             {history.map((item, i) => (
-              <button
-                className="spread year"
-                key={i}
-                onClick={() => {
-                  setResult(item)
-                  dialog.current.close()
-                }}
-              >
+              <button className="spread year" key={i} onClick={() => selectResult(i)}>
                 {item.label} · {fmt(item.rows.at(-1).size)} buku
                 <ChevronRight />
               </button>
@@ -364,27 +291,24 @@ export default function App() {
         {page === 'Panduan' && (
           <>
             <p>
-              Pilih 10.000 buku untuk menguji 100, 1.000, 5.000 dan 10.000 data
-              dari awalan array yang sama. Dashboard membuka hasil terakhir atau
-              menjalankan eksperimen pertama secara otomatis.
+              Pilih 10.000 buku untuk menguji 100, 1.000, 5.000 dan 10.000 data dari awalan array
+              yang sama. Dashboard membuka hasil terakhir atau menjalankan eksperimen pertama secara
+              otomatis.
             </p>
             <p>
-              Pengurutan menguji kondisi {scenarios[0].join(', ')}. Pada
-              Pencarian, kedua algoritma memakai nilai pertama, tengah,
-              terakhir, atau 2027 pada data terurut. Indeks hasil bisa berbeda
-              untuk tahun yang berulang.
+              Pengurutan menguji kondisi {scenarios[0].join(', ')}. Pada Pencarian, kedua algoritma
+              memakai nilai pertama, tengah, terakhir, atau 2027 pada data terurut. Indeks hasil
+              bisa berbeda untuk tahun yang berulang.
             </p>
             <p>
-              Ubah kategori dan metrik untuk melihat empat grafik. Waktu
-              rata-rata dihitung dari lima pengukuran Java dalam nanodetik
-              setelah pemanasan. Klik waktu di tabel untuk melihat tiap uji.
-              Beban server dapat memengaruhi hasil.
+              Ubah kategori dan metrik untuk melihat empat grafik. Waktu rata-rata dihitung dari
+              lima pengukuran Java dalam nanodetik setelah pemanasan. Klik waktu di tabel untuk
+              melihat tiap uji. Beban server dapat memengaruhi hasil.
             </p>
             <p>
-              Hitungan perbandingan per eksekusi mencakup setiap perbandingan
-              elemen saat mengurutkan dan setiap pemeriksaan nilai terhadap
-              target saat mencari. Ekspor CSV mencakup semua baris pengujian
-              aktif.
+              Hitungan perbandingan per eksekusi mencakup setiap perbandingan elemen saat
+              mengurutkan dan setiap pemeriksaan nilai terhadap target saat mencari. Ekspor CSV
+              mencakup semua baris pengujian aktif.
             </p>
           </>
         )}

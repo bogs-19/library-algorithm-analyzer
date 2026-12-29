@@ -9,14 +9,12 @@ import {
 } from 'recharts'
 import { useState } from 'react'
 import { algorithms, fmt, groups, scenarios } from './analysis'
-export default function Graph({
-  result,
-  group,
-  setGroup,
-  dark,
-  condition,
-  setCondition,
-}) {
+const axis = new Intl.NumberFormat('id-ID', {
+  notation: 'compact',
+  maximumFractionDigits: 1,
+})
+
+export default function Graph({ result, group, setGroup, dark, condition, setCondition }) {
   const colors = dark ? ['#9bd7ff', '#39a3de'] : ['#0a3c6e', '#1783c1']
   const [metric, setMetric] = useState('ns')
   const series = algorithms[group]
@@ -29,21 +27,13 @@ export default function Graph({
     ),
   }))
   const unit = metric === 'ns' ? 'ns' : 'perbandingan'
-  const axis = new Intl.NumberFormat('id-ID', {
-    notation: 'compact',
-    maximumFractionDigits: 1,
-  })
   return (
     <section>
       <div className="spread wrap">
         <h2>Perbandingan Performa</h2>
         <div className="tabs">
           {groups.map((label, i) => (
-            <button
-              key={label}
-              aria-pressed={i === group}
-              onClick={() => setGroup(i)}
-            >
+            <button key={label} aria-pressed={i === group} onClick={() => setGroup(i)}>
               {label}
             </button>
           ))}
@@ -83,29 +73,13 @@ export default function Graph({
           </select>
         </div>
       </div>
-      <div
-        className="plot"
-        aria-label={groups[group] + ' · ' + unit + ' · ' + condition}
-      >
+      <div className="plot" aria-label={groups[group] + ' · ' + unit + ' · ' + condition}>
         <ResponsiveContainer width="100%" height="100%">
-          <AreaChart
-            data={data}
-            margin={{ top: 12, right: 23, left: 0, bottom: 0 }}
-          >
-            <CartesianGrid
-              vertical={false}
-              strokeDasharray="4 5"
-              stroke="var(--line)"
-            />
-            <XAxis
-              dataKey="size"
-              tickFormatter={fmt}
-              tickMargin={12}
-              height={38}
-              minTickGap={16}
-            />
+          <AreaChart data={data} margin={{ top: 12, right: 23, left: 0, bottom: 0 }}>
+            <CartesianGrid vertical={false} strokeDasharray="4 5" stroke="var(--line)" />
+            <XAxis dataKey="size" tickFormatter={fmt} tickMargin={12} height={38} minTickGap={16} />
             <YAxis
-              tickFormatter={(n) => axis.format(n)}
+              tickFormatter={axis.format}
               allowDecimals={metric === 'ns'}
               width={65}
               tickMargin={10}
@@ -130,9 +104,7 @@ export default function Graph({
                 strokeWidth={3}
                 dot={{ r: 3.6, strokeWidth: 2, fill: 'var(--panel)' }}
                 fill={'url(#area' + i + ')'}
-                isAnimationActive={
-                  !matchMedia('(prefers-reduced-motion: reduce)').matches
-                }
+                isAnimationActive={!matchMedia('(prefers-reduced-motion: reduce)').matches}
                 animationDuration={850}
               />
             ))}
@@ -148,8 +120,7 @@ export default function Graph({
         </ResponsiveContainer>
       </div>
       <center>
-        Jumlah Data (buku) ·{' '}
-        {unit === 'ns' ? 'Waktu dalam ns' : 'Jumlah perbandingan'}
+        Jumlah Data (buku) · {unit === 'ns' ? 'Waktu dalam ns' : 'Jumlah perbandingan'}
       </center>
     </section>
   )

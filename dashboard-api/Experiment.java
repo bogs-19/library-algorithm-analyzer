@@ -11,23 +11,15 @@ import java.util.function.Consumer;
 final class Experiment {
     static final int RUNS = 5;
     private static final int[] SIZES = {100, 1000, 5000, 10000};
-    private static final int[] YEARS = generateYears();
+    private static final int[] YEARS = new Random(42).ints(10_000, 1990, 2027).toArray();
 
-    private static int[] generateYears() {
-        Random random = new Random(42);
-        int[] years = new int[10000];
-        for (int i = 0; i < years.length; i++) years[i] = 1990 + random.nextInt(37);
-        return years;
-    }
-
-    private record Measurement(int size, String algorithm, String scenario, Integer target,
-                               Integer index, long[] elapsed, long comparisons) {
-        String json() {
-            double average = Arrays.stream(elapsed).average().orElseThrow();
-            return """
-                    {"size":%d,"algorithm":"%s","scenario":"%s","target":%s,"index":%s,                    "ns":%s,"samples":%s,"comparisons":%d}""".formatted(
-                    size, algorithm, scenario, target, index, average, Arrays.toString(elapsed), comparisons);
-        }
+    private static String measurement(int size, String algorithm, String scenario, Integer target,
+                                      Integer index, long[] elapsed, long comparisons) {
+        double average = Arrays.stream(elapsed).average().orElseThrow();
+        return """
+                {"size":%d,"algorithm":"%s","scenario":"%s","target":%s,"index":%s,\
+                "ns":%s,"samples":%s,"comparisons":%d}""".formatted(
+                size, algorithm, scenario, target, index, average, Arrays.toString(elapsed), comparisons);
     }
 
     private static String measureSort(int[] input, int[] expected, String condition, boolean shell) {
@@ -47,8 +39,8 @@ final class Experiment {
             if (!Arrays.equals(expected, copy)) throw new IllegalStateException();
             if (i >= 0) elapsed[i] = time;
         }
-        return new Measurement(input.length, shell ? "Shell Sort" : "Insertion Sort",
-                condition, null, null, elapsed, counter.count()).json();
+        return measurement(input.length, shell ? "Shell Sort" : "Insertion Sort",
+                condition, null, null, elapsed, counter.count());
     }
 
     private interface Search {
@@ -70,8 +62,8 @@ final class Experiment {
             if (found != index) throw new IllegalStateException();
             if (i >= 0) elapsed[i] = time;
         }
-        return new Measurement(sorted.length, fibonacci ? "Fibonacci Search" : "Interpolation Search",
-                position, target, index, elapsed, counter.count()).json();
+        return measurement(sorted.length, fibonacci ? "Fibonacci Search" : "Interpolation Search",
+                position, target, index, elapsed, counter.count());
     }
 
     private static void searchPair(StringJoiner rows, int[] sorted, String position, int target) {
